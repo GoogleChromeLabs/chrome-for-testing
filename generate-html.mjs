@@ -154,9 +154,10 @@ const lastKnownGoodVersions = await readJsonFile(
 );
 
 const htmlTemplate = await fs.readFile('./_tpl/template.html', 'utf8');
+// Use replacer functions to prevent `String.prototype.replace` from
+// interpreting `$` patterns in the substituted values.
 const html = htmlTemplate
-	.toString()
-	.replace('%%%DATA%%%', render(data))
-	.replace('%%%TIMESTAMP%%%', data.timestamp);
+	.replace('%%%DATA%%%', () => render(data))
+	.replace('%%%TIMESTAMP%%%', () => escapeHtml(data.timestamp));
 const minifiedHtml = await minifyHtml(html);
 await fs.writeFile('./dist/index.html', minifiedHtml);
