@@ -1,5 +1,5 @@
 {
-	"timestamp": "2026-12-01T20:24:51.652Z",
+	"timestamp": "2026-12-01T21:20:26.816Z",
 	"channels": {
 		"Stable": {
 			"channel": "Stable",
@@ -258,85 +258,85 @@
 		},
 		"Canary": {
 			"channel": "Canary",
-			"version": "160.0.8195.0",
+			"version": "160.0.8195.4",
 			"revision": "1758256",
 			"downloads": {
 				"chrome": [
 					{
 						"platform": "linux-arm64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/linux-arm64/chrome-linux-arm64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/linux-arm64/chrome-linux-arm64.zip"
 					},
 					{
 						"platform": "linux64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/linux64/chrome-linux64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/linux64/chrome-linux64.zip"
 					},
 					{
 						"platform": "mac-arm64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/mac-arm64/chrome-mac-arm64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/mac-arm64/chrome-mac-arm64.zip"
 					},
 					{
 						"platform": "mac-x64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/mac-x64/chrome-mac-x64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/mac-x64/chrome-mac-x64.zip"
 					},
 					{
 						"platform": "win32",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/win32/chrome-win32.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/win32/chrome-win32.zip"
 					},
 					{
 						"platform": "win64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/win64/chrome-win64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/win64/chrome-win64.zip"
 					}
 				],
 				"chromedriver": [
 					{
 						"platform": "linux-arm64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/linux-arm64/chromedriver-linux-arm64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/linux-arm64/chromedriver-linux-arm64.zip"
 					},
 					{
 						"platform": "linux64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/linux64/chromedriver-linux64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/linux64/chromedriver-linux64.zip"
 					},
 					{
 						"platform": "mac-arm64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/mac-arm64/chromedriver-mac-arm64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/mac-arm64/chromedriver-mac-arm64.zip"
 					},
 					{
 						"platform": "mac-x64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/mac-x64/chromedriver-mac-x64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/mac-x64/chromedriver-mac-x64.zip"
 					},
 					{
 						"platform": "win32",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/win32/chromedriver-win32.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/win32/chromedriver-win32.zip"
 					},
 					{
 						"platform": "win64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/win64/chromedriver-win64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/win64/chromedriver-win64.zip"
 					}
 				],
 				"chrome-headless-shell": [
 					{
 						"platform": "linux-arm64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/linux-arm64/chrome-headless-shell-linux-arm64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/linux-arm64/chrome-headless-shell-linux-arm64.zip"
 					},
 					{
 						"platform": "linux64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/linux64/chrome-headless-shell-linux64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/linux64/chrome-headless-shell-linux64.zip"
 					},
 					{
 						"platform": "mac-arm64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/mac-arm64/chrome-headless-shell-mac-arm64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/mac-arm64/chrome-headless-shell-mac-arm64.zip"
 					},
 					{
 						"platform": "mac-x64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/mac-x64/chrome-headless-shell-mac-x64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/mac-x64/chrome-headless-shell-mac-x64.zip"
 					},
 					{
 						"platform": "win32",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/win32/chrome-headless-shell-win32.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/win32/chrome-headless-shell-win32.zip"
 					},
 					{
 						"platform": "win64",
-						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.0/win64/chrome-headless-shell-win64.zip"
+						"url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.4/win64/chrome-headless-shell-win64.zip"
 					}
 				]
 			}
