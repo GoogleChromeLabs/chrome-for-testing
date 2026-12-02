@@ -1,5 +1,5 @@
 {
-	"timestamp": "2026-12-02T08:22:46.034Z",
+	"timestamp": "2026-12-02T15:15:10.349Z",
 	"milestones": {
 		"113": {
 			"milestone": "113",
@@ -240,6 +240,11 @@
 			"milestone": "160",
 			"version": "160.0.8195.7",
 			"revision": "1758256"
+		},
+		"161": {
+			"milestone": "161",
+			"version": "161.0.8196.0",
+			"revision": "1759519"
 		}
 	}
 }
