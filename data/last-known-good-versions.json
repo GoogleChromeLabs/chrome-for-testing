@@ -1,5 +1,5 @@
 {
-	"timestamp": "2026-12-06T21:10:34.081Z",
+	"timestamp": "2026-12-07T15:12:59.180Z",
 	"channels": {
 		"Stable": {
 			"channel": "Stable",
@@ -18,8 +18,8 @@
 		},
 		"Canary": {
 			"channel": "Canary",
-			"version": "161.0.8205.0",
-			"revision": "1763861"
+			"version": "161.0.8206.0",
+			"revision": "1763971"
 		}
 	}
 }
