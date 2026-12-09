@@ -1,14 +1,14 @@
 {
-	"timestamp": "2026-12-08T21:12:21.800Z",
+	"timestamp": "2026-12-09T20:16:12.129Z",
 	"channels": {
 		"Stable": {
 			"channel": "Stable",
-			"version": "159.0.8154.59",
-			"revision": "1739869"
+			"version": "160.0.8195.19",
+			"revision": "1758256"
 		},
 		"Beta": {
 			"channel": "Beta",
-			"version": "160.0.8195.7",
+			"version": "160.0.8195.19",
 			"revision": "1758256"
 		},
 		"Dev": {
@@ -18,8 +18,8 @@
 		},
 		"Canary": {
 			"channel": "Canary",
-			"version": "161.0.8209.0",
-			"revision": "1765676"
+			"version": "161.0.8210.0",
+			"revision": "1766581"
 		}
 	}
 }
