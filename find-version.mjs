@@ -14,19 +14,101 @@
  * limitations under the License.
  */
 
-// This script gets Chrome release version numbers per platform
-// from the Chromium Dash API, figures out the most appropriate version
-// number to use for bundling with Puppeteer, and prints its download
+// This script gets active Chrome release version numbers per platform
+// from the Chrome VersionHistory API, resolves their Chromium main branch
+// revisions from the Chromium Dash API, figures out the most appropriate
+// version number to use for bundling with Puppeteer, and prints its download
 // URLs + their HTTP status codes.
 
 import fs from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 
 import { binaries, checkDownloadsForVersion } from './url-utils.mjs';
-import { isOlderVersion } from './is-older-version.mjs';
+import { getMilestone, isOlderVersion } from './is-older-version.mjs';
 
-const versionsToRevisions = new Map();
+export const VERSION_HISTORY_PLATFORMS = [
+	'win',
+	'win64',
+	'mac',
+	'mac_arm64',
+	'linux',
+];
 
-const findVersionForChannel = async (channel = 'Stable') => {
+export const fetchChannelVersions = async (
+	channel,
+	{ fetchImpl = fetch } = {},
+) => {
+	const vhChannel = encodeURIComponent(channel.toLowerCase());
+	const versions = new Set();
+
+	const platformVersionsList = await Promise.all(
+		VERSION_HISTORY_PLATFORMS.map(async (platform) => {
+			const url = new URL(
+				`https://versionhistory.googleapis.com/v1/chrome/platforms/${platform}/channels/${vhChannel}/versions/all/releases`,
+			);
+			// Query only active, pinnable releases with a positive rollout fraction
+			// so Early Stable rollouts and A/B control arms are excluded.
+			url.searchParams.set('filter', 'endtime=none,pinnable=true,fraction>0');
+			const response = await fetchImpl(url);
+			if (!response.ok) {
+				throw new Error(
+					`Failed to fetch ${channel} releases for ${platform} from VersionHistory API: HTTP ${response.status}`,
+				);
+			}
+			const data = await response.json();
+			const releases = data.releases ?? [];
+			const platformVersions = releases
+				.map((release) => release.version)
+				.filter(Boolean);
+			if (platformVersions.length === 0) {
+				throw new Error(
+					`VersionHistory API returned no active pinnable ${channel} releases for ${platform}.`,
+				);
+			}
+			return platformVersions;
+		}),
+	);
+
+	for (const platformVersions of platformVersionsList) {
+		for (const version of platformVersions) {
+			versions.add(version);
+		}
+	}
+
+	return versions;
+};
+
+export const fetchRevisionForVersion = async (
+	version,
+	{ fetchImpl = fetch } = {},
+) => {
+	const url = new URL('https://chromiumdash.appspot.com/fetch_version');
+	url.searchParams.set('version', version);
+	const response = await fetchImpl(url);
+	if (response.status === 404) {
+		return null;
+	}
+	if (!response.ok) {
+		throw new Error(
+			`Failed to fetch revision for v${version} from ChromiumDash API: HTTP ${response.status}`,
+		);
+	}
+	const data = await response.json();
+	const position = data.chromium_main_branch_position;
+	if (!Number.isInteger(position) || position <= 0) {
+		return null;
+	}
+	return String(position);
+};
+
+export const findVersionForChannel = async (
+	channel = 'Stable',
+	{
+		fetchVersions = fetchChannelVersions,
+		fetchRevision = fetchRevisionForVersion,
+		checkDownloads = checkDownloadsForVersion,
+	} = {},
+) => {
 	const result = {
 		channel,
 		version: '0.0.0.0',
@@ -38,16 +120,9 @@ const findVersionForChannel = async (channel = 'Stable') => {
 		result.downloads[binary] = [];
 	}
 	console.log(`Checking the ${channel} channel…`);
-	const apiEndpoint = `https://chromiumdash.appspot.com/fetch_releases?channel=${channel}&num=1&platform=Win32,Windows,Mac,Linux`;
-	const response = await fetch(apiEndpoint);
-	const data = await response.json();
-
-	const versions = new Set();
-	for (const entry of data) {
-		const version = entry.version;
-		const revision = String(entry.chromium_main_branch_position);
-		versions.add(version);
-		versionsToRevisions.set(version, revision);
+	const versions = await fetchVersions(channel);
+	if (versions.size === 0) {
+		throw new Error(`No versions found for the ${channel} channel.`);
 	}
 
 	console.log(`Found versions:`, versions);
@@ -58,49 +133,80 @@ const findVersionForChannel = async (channel = 'Stable') => {
 		return 0;
 	});
 
-	let desiredVersion = sortedVersions[0];
+	// Keep availability fallback within the oldest detected milestone so
+	// staged cross-platform rollouts cannot jump ahead to a newer milestone.
+	const targetMilestone = getMilestone(sortedVersions[0]);
+	const candidateVersions = sortedVersions.filter(
+		(version) => getMilestone(version) === targetMilestone,
+	);
+
+	let desiredVersion = candidateVersions[0];
+	let desiredRevision;
 	let checked = null;
-	for (const version of sortedVersions) {
+	let isVersionOk = false;
+	for (const version of candidateVersions) {
 		desiredVersion = version;
-		checked = await checkDownloadsForVersion(version);
+		desiredRevision = undefined;
+		checked = await checkDownloads(version);
 		console.log(
 			`Checking version ${version}…`,
 			checked.isOk ? '\u2705 OK' : '\u274C NOT OK',
 		);
 		if (checked.isOk) {
-			break;
+			desiredRevision = await fetchRevision(version);
+			if (desiredRevision !== null) {
+				isVersionOk = true;
+				break;
+			}
+			console.log(
+				`Revision not yet available for version ${version}… \u274C NOT OK`,
+			);
 		}
 	}
+
+	if (!isVersionOk && desiredRevision === undefined) {
+		desiredRevision = await fetchRevision(desiredVersion);
+	}
+
 	console.log(`Recommended version for ${channel} channel:`, desiredVersion);
 
 	result.version = desiredVersion;
-	result.revision = versionsToRevisions.get(desiredVersion);
+	result.revision = desiredRevision ?? '0';
 
 	if (checked) {
 		for (const { binary, platform, url, status } of checked.downloads) {
 			result.downloads[binary].push({ platform, url, status });
 			console.log(url, status);
 		}
-		result.ok = checked.isOk;
+		result.ok = isVersionOk;
 	}
 
 	return result;
 };
 
-const allResults = {
-	timestamp: new Date().toISOString(),
-	ok: false,
-	channels: {},
-};
-const channels = ['Stable', 'Beta', 'Dev', 'Canary'];
-let hasFailure = false;
-for (const channel of channels) {
-	const result = await findVersionForChannel(channel);
-	if (!result.ok) hasFailure = true;
-	allResults.channels[channel] = result;
-	console.log('');
-}
-allResults.ok = !hasFailure;
+const main = async () => {
+	const allResults = {
+		timestamp: new Date().toISOString(),
+		ok: false,
+		channels: {},
+	};
+	const channels = ['Stable', 'Beta', 'Dev', 'Canary'];
+	let hasFailure = false;
+	for (const channel of channels) {
+		const result = await findVersionForChannel(channel);
+		if (!result.ok) hasFailure = true;
+		allResults.channels[channel] = result;
+		console.log('');
+	}
+	allResults.ok = !hasFailure;
 
-const json = JSON.stringify(allResults, null, '\t');
-await fs.writeFile('./data/dashboard.json', `${json}\n`);
+	const json = JSON.stringify(allResults, null, '\t');
+	await fs.writeFile('./data/dashboard.json', `${json}\n`);
+};
+
+if (
+	process.argv[1] &&
+	pathToFileURL(process.argv[1]).href === import.meta.url
+) {
+	await main();
+}

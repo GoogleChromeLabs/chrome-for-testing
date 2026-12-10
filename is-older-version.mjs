@@ -38,6 +38,14 @@ const hash = (versionNumber) => {
 	return hashed;
 };
 
+export const getMilestone = (versionNumber) => {
+	const match = reVersionNumber.exec(versionNumber);
+	if (!match) {
+		throw new Error(`Invalid version number: ${versionNumber}`);
+	}
+	return match.groups.major;
+};
+
 export const isOlderVersion = (a, b) => {
 	return hash(a) < hash(b);
 };

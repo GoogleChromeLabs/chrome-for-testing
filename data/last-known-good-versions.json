@@ -1,10 +1,10 @@
 {
-	"timestamp": "2026-12-09T22:13:24.484Z",
+	"timestamp": "2026-12-10T15:06:29.001Z",
 	"channels": {
 		"Stable": {
 			"channel": "Stable",
-			"version": "160.0.8195.19",
-			"revision": "1758256"
+			"version": "159.0.8154.59",
+			"revision": "1739869"
 		},
 		"Beta": {
 			"channel": "Beta",
