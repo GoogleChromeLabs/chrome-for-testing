@@ -15,45 +15,401 @@
  limitations under the License.
 -->
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <title>Chrome for Testing availability</title>
-<meta name="viewport" content="width=device-width">
-<style>
-	html { font: 1rem/1.6 sans-serif; }
-	::selection { background: dodgerblue; color: #FFF; }
-	.table-wrapper { overflow-x: auto; }
-	@media (width >= 60rem) {
-		.summary { font-size: 2rem; }
-	}
-	a { color: #3E4FB1; }
-	table a { display: block; padding: 0.2rem; }
-	a:hover, a:focus { background: dodgerblue; color: #FFF; }
-	table { border-collapse: collapse; width: 100%; max-width: 99rem; margin-bottom: 1em; font-variant-numeric: tabular-nums; }
-	.summary table { width: auto; }
-	th, td { padding: 0.5em; border: 1px solid #FFF; }
-	tr.status-ok { background: lightgreen; }
-	tr.status-ok:hover { background: #60E660; }
-	tr.status-not-ok { background: lightpink; }
-	tr.status-not-ok:hover { background: #FF8597; }
-	tr.status-upcoming { background: #FFD68A; }
-	tr.status-upcoming:hover { background: #FFC107; }
-	td:last-child { text-align: center; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="logo.svg">
-<h1><a href="https://developer.chrome.com/blog/chrome-for-testing/">Chrome for Testing</a> availability <img src="logo.svg" width="48" height="48" alt=""></h1>
-<p>This page lists the latest available cross-platform Chrome for Testing versions and assets per Chrome release channel.</p>
-<p>Consult <a href="https://github.com/GoogleChromeLabs/chrome-for-testing#json-api-endpoints">our JSON API endpoints</a> if you’re looking to build automated scripts based on Chrome for Testing release data.</p>
-<p>Last updated @ <time>%%%TIMESTAMP%%%</time></p>
-%%%DATA%%%
 <script>
-	document.body.addEventListener('click', (event) => {
-		const target = event.target;
-		if (target.matches('code, th, td')) {
-			const selection = window.getSelection();
-			const range = new Range();
-			range.selectNodeContents(target);
-			selection.removeAllRanges();
-			selection.addRange(range);
+	try {
+		const savedTheme = localStorage.getItem('cft-theme');
+		if (savedTheme === 'dark' || savedTheme === 'light') {
+			document.documentElement.dataset.theme = savedTheme;
 		}
-	});
+	} catch {}
 </script>
+<style>
+	:root {
+		color-scheme: light dark;
+		--bg: light-dark(#fff, #1f1f1f);
+		--hover: light-dark(#f5f6f7, #292a2c);
+		--border: light-dark(#dfe1e5, #3c4043);
+		--border-strong: light-dark(#80868b, #80868b);
+		--text: light-dark(#202124, #e8eaed);
+		--muted: light-dark(#5f6368, #a8adb3);
+		--link: light-dark(#1967d2, #8ab4f8);
+		--ok: light-dark(#137333, #81c995);
+		--error: light-dark(#b3261e, #f28b82);
+		--error-bg: light-dark(#fdf1f0, #3a2624);
+		--pending: light-dark(#8a4b00, #fdd663);
+		--sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+		--mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+	}
+	:root[data-theme="light"] { color-scheme: light; }
+	:root[data-theme="dark"] { color-scheme: dark; }
+
+	*, ::before, ::after { box-sizing: border-box; }
+	[hidden] { display: none !important; }
+
+	html {
+		font: 0.9375rem/1.5 var(--sans);
+		color: var(--text);
+		background: var(--bg);
+	}
+	body {
+		max-width: 94rem;
+		margin: 0 auto;
+		padding: 0 1.5rem;
+	}
+	a { color: var(--link); text-underline-offset: 0.2em; }
+	a:not(:hover) { text-decoration: none; }
+	:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+	code { font-family: var(--mono); font-size: 0.875em; vertical-align: middle; }
+	svg {
+		display: block;
+		width: 1rem;
+		height: 1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.sprite { position: absolute; width: 0; height: 0; }
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* Header */
+	.site-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 2rem;
+		padding: 1.25rem 0;
+	}
+	h1 {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		margin: 0;
+		font-size: 1.25rem;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+	h1 a { color: inherit; }
+	.site-nav { display: flex; align-items: center; gap: 1.25rem; }
+	.intro { max-width: 46rem; margin: 1rem 0 2rem; }
+	.intro p { margin: 0 0 0.5rem; }
+	.updated { color: var(--muted); font-size: 0.875rem; }
+
+	/* Controls */
+	.icon-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		padding: 0;
+		border: 0;
+		border-radius: 4px;
+		background: none;
+		color: var(--muted);
+		cursor: pointer;
+		vertical-align: middle;
+	}
+	.icon-btn:hover { background: var(--hover); color: var(--text); }
+	.icon-btn.is-copied { color: var(--ok); }
+	.filters {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 2.5rem;
+		padding: 0.75rem 0;
+		background: var(--bg);
+		border-bottom: 1px solid var(--border);
+	}
+	.filters input,
+	.filters select {
+		height: 2.25rem;
+		padding: 0 0.625rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 4px;
+		background: var(--bg);
+		color: var(--text);
+		font: inherit;
+		font-size: 0.875rem;
+	}
+	.filters input { flex: 0 1 20rem; min-width: 0; }
+	.filters input::placeholder { color: var(--muted); opacity: 1; }
+	.text-btn {
+		padding: 0.25rem 0.5rem;
+		border: 0;
+		background: none;
+		color: var(--link);
+		font: inherit;
+		font-size: 0.875rem;
+		cursor: pointer;
+	}
+	.text-btn:hover { text-decoration: underline; }
+	.filter-status { margin-left: auto; color: var(--muted); font-size: 0.875rem; }
+
+	/* Tables */
+	table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+	th, td {
+		padding: 0.375rem 1.5rem 0.375rem 0;
+		border-bottom: 1px solid var(--border);
+		text-align: left;
+		font-weight: 400;
+	}
+	th:last-child, td:last-child { padding-right: 0; }
+	thead th { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
+	.ok { color: var(--ok); }
+	.error { color: var(--error); font-weight: 600; }
+	.pending { color: var(--pending); }
+
+	.summary { overflow-x: auto; }
+	.summary table { max-width: 46rem; }
+	.summary th, .summary td { white-space: nowrap; }
+	.summary tbody th, .summary tbody td { padding-block: 0.5rem; }
+	.summary tbody th { font-weight: 600; }
+	.summary .version { font-size: 1rem; }
+
+	.channel { margin: 2.5rem 0; scroll-margin-top: 4.5rem; }
+	.channel-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.75rem;
+		margin-bottom: 0.5rem;
+	}
+	h2 { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
+	h2 a { color: inherit; }
+	.revision { color: var(--muted); }
+	h3 { margin: 1.75rem 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
+	h3 .pending { font-weight: 400; }
+
+	.assets { table-layout: fixed; }
+	@media (width >= 60rem) {
+		.assets th:nth-child(1) { width: 13.5rem; }
+		.assets th:nth-child(2) { width: 7.5rem; }
+		.assets th:nth-child(4) { width: 5.5rem; }
+		.assets th:nth-child(5) { width: 3.5rem; }
+	}
+	.assets .url { overflow-wrap: anywhere; }
+	.assets .url code { font-size: 0.75rem; }
+	.assets tbody th, .assets .actions { white-space: nowrap; }
+	.assets tbody tr:hover { background: var(--hover); }
+	.assets tr.status-not-ok, .assets tbody tr.status-not-ok:hover { background: var(--error-bg); }
+
+	.empty { margin: 2.5rem 0; color: var(--muted); }
+
+	.site-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 2rem;
+		margin-top: 3rem;
+		padding: 1.25rem 0 2rem;
+		border-top: 1px solid var(--border);
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+	.site-footer code { color: var(--text); }
+
+	@media (width < 60rem) {
+		body { padding: 0 1rem; }
+		.assets, .assets tbody { display: block; }
+		.assets thead { display: none; }
+		.assets tbody tr {
+			display: grid;
+			grid-template-columns: auto auto 1fr auto;
+			align-items: center;
+			column-gap: 0.75rem;
+			padding: 0.5rem 0;
+			border-bottom: 1px solid var(--border);
+		}
+		.assets tbody th, .assets tbody td { width: auto; padding: 0; border: 0; }
+		.assets .platform { color: var(--muted); }
+		.assets .url { grid-area: 2 / 1 / auto / -1; }
+	}
+	@media (width < 40rem) {
+		.filters { position: static; }
+		.channel { scroll-margin-top: 1rem; }
+		.filters input { flex: 1 0 100%; }
+		.filters select { flex: 1 1 0; min-width: 0; }
+		.filter-status { margin-left: 0; }
+		.summary th, .summary td { padding-right: 0.75rem; }
+		.summary tbody th { white-space: normal; }
+		.summary .version { font-size: 0.875rem; }
+		/* The revision is repeated in each channel’s heading. */
+		.summary :is(th, td):nth-child(3) { display: none; }
+	}
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+	<symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></symbol>
+	<symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.5 3.5 3.5L13 4.5"/></symbol>
+	<symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></symbol>
+</svg>
+<header class="site-header">
+	<h1><img src="logo.svg" width="32" height="32" alt=""><span><a href="https://developer.chrome.com/blog/chrome-for-testing/">Chrome for Testing</a> availability</span></h1>
+	<nav class="site-nav" aria-label="Site">
+		<a href="https://github.com/GoogleChromeLabs/chrome-for-testing#json-api-endpoints">JSON API</a>
+		<a href="files.html">All files</a>
+		<a href="https://github.com/GoogleChromeLabs/chrome-for-testing">GitHub</a>
+		<button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch between light and dark theme" title="Switch theme">
+			<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>
+		</button>
+	</nav>
+</header>
+<main>
+	<div class="intro">
+		<p>This page lists the latest available cross-platform Chrome for Testing versions and assets per Chrome release channel.</p>
+		<p>Consult <a href="https://github.com/GoogleChromeLabs/chrome-for-testing#json-api-endpoints">our JSON API endpoints</a> if you’re looking to build automated scripts based on Chrome for Testing release data.</p>
+		<p class="updated">Last updated <time id="last-updated" datetime="%%%TIMESTAMP%%%">%%%TIMESTAMP%%%</time></p>
+	</div>
+	%%%DATA%%%
+</main>
+<footer class="site-footer">
+	<span>Install from the command line: <code>npx @puppeteer/browsers install chrome@stable</code> <button type="button" class="icon-btn" data-copy="npx @puppeteer/browsers install chrome@stable" aria-label="Copy install command" title="Copy install command"><svg aria-hidden="true"><use href="#i-copy"/></svg></button></span>
+	<a href="https://github.com/GoogleChromeLabs/chrome-for-testing/issues">Report an issue</a>
+</footer>
+<div class="visually-hidden" id="announcer" role="status"></div>
+<script>
+	(() => {
+		const root = document.documentElement;
+		document.getElementById('theme-toggle').addEventListener('click', () => {
+			const current = root.dataset.theme
+				|| (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+			const next = current === 'dark' ? 'light' : 'dark';
+			root.dataset.theme = next;
+			try {
+				localStorage.setItem('cft-theme', next);
+			} catch {}
+		});
+
+		// Show the build time in the reader’s time zone; keep the raw value on hover.
+		const timeEl = document.getElementById('last-updated');
+		const updated = new Date(timeEl.dateTime);
+		if (!Number.isNaN(updated.getTime())) {
+			timeEl.title = timeEl.dateTime;
+			timeEl.textContent = updated.toLocaleString('en', {
+				dateStyle: 'medium',
+				timeStyle: 'long',
+			});
+		}
+
+		const announcer = document.getElementById('announcer');
+		const copyTimers = new WeakMap();
+		const copy = async (button) => {
+			const icon = button.querySelector('use');
+			try {
+				await navigator.clipboard.writeText(button.dataset.copy);
+			} catch {
+				announcer.textContent = 'Copy failed';
+				return;
+			}
+			button.classList.add('is-copied');
+			icon.setAttribute('href', '#i-check');
+			announcer.textContent = 'Copied to clipboard';
+			clearTimeout(copyTimers.get(button));
+			copyTimers.set(button, setTimeout(() => {
+				button.classList.remove('is-copied');
+				icon.setAttribute('href', '#i-copy');
+				announcer.textContent = '';
+			}, 1500));
+		};
+
+		document.body.addEventListener('click', (event) => {
+			const target = event.target;
+			const copyButton = target.closest('[data-copy]');
+			if (copyButton) {
+				copy(copyButton);
+				return;
+			}
+			if (target.closest('a, button')) return;
+			if (target.matches('code, th, td')) {
+				const selection = window.getSelection();
+				const range = new Range();
+				range.selectNodeContents(target);
+				selection.removeAllRanges();
+				selection.addRange(range);
+			}
+		});
+
+		const form = document.getElementById('filters');
+		const { query, binary, platform } = form.elements;
+		const status = document.getElementById('filter-status');
+		const empty = document.getElementById('empty');
+		const channels = Array.from(document.querySelectorAll('.channel'), (element) => ({
+			element,
+			groups: Array.from(element.querySelectorAll('.asset-group'), (group) => ({
+				element: group,
+				rows: Array.from(group.querySelectorAll('tbody tr'), (row) => ({
+					element: row,
+					text: `${element.id} ${row.textContent}`.toLowerCase(),
+				})),
+			})),
+		}));
+
+		const applyFilters = () => {
+			const terms = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+			let total = 0;
+			let shown = 0;
+			for (const channel of channels) {
+				let shownInChannel = 0;
+				for (const group of channel.groups) {
+					let shownInGroup = 0;
+					for (const { element: row, text } of group.rows) {
+						const isMatch = (!binary.value || row.dataset.binary === binary.value)
+							&& (!platform.value || row.dataset.platform === platform.value)
+							&& terms.every((term) => text.includes(term));
+						row.hidden = !isMatch;
+						total += 1;
+						if (isMatch) shownInGroup += 1;
+					}
+					group.element.hidden = shownInGroup === 0;
+					shownInChannel += shownInGroup;
+				}
+				channel.element.hidden = shownInChannel === 0;
+				shown += shownInChannel;
+			}
+			const isFiltered = Boolean(terms.length || binary.value || platform.value);
+			status.textContent = isFiltered ? `${shown} of ${total} assets` : `${total} assets`;
+			form.querySelector('[type="reset"]').hidden = !isFiltered;
+			empty.hidden = shown > 0;
+		};
+
+		form.addEventListener('input', applyFilters);
+		form.addEventListener('submit', (event) => event.preventDefault());
+		// The `reset` event fires before the fields are cleared.
+		form.addEventListener('reset', () => setTimeout(applyFilters));
+		// A channel link must work even if the filters currently hide that channel.
+		document.querySelector('.summary').addEventListener('click', (event) => {
+			const link = event.target.closest('a');
+			if (link && document.querySelector(link.hash).hidden) {
+				form.reset();
+				for (const { element } of channels) element.hidden = false;
+				applyFilters();
+			}
+		});
+		// Browsers may restore field values on reload.
+		applyFilters();
+	})();
+</script>
+</body>
+</html>

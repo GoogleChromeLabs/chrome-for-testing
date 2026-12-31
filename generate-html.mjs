@@ -24,11 +24,16 @@ import {
 import { readJsonFile } from './json-utils.mjs';
 import { escapeHtml, minifyHtml } from './html-utils.mjs';
 
-const OK = '\u2705';
-const NOT_OK = '\u274C';
+const ICON_COPY = '<svg aria-hidden="true"><use href="#i-copy"/></svg>';
+const ICON_DOWNLOAD = '<svg aria-hidden="true"><use href="#i-download"/></svg>';
 
-const renderDownloads = (downloads, version, forceOk = false) => {
-	const list = [];
+const renderCopyButton = (value, label) => {
+	return `<button type="button" class="icon-btn" data-copy="${escapeHtml(value)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${ICON_COPY}</button>`;
+};
+
+// Flatten the per-binary downloads into the list of assets to display.
+const getAssets = (downloads, version) => {
+	const assets = [];
 	for (const [binary, downloadsPerBinary] of Object.entries(downloads)) {
 		if (
 			binary === 'chromedriver' &&
@@ -46,105 +51,172 @@ const renderDownloads = (downloads, version, forceOk = false) => {
 			// Exclude mojojs from the dashboard + API.
 			continue;
 		}
-		for (const download of downloadsPerBinary) {
-			list.push(
-				`<tr class="status-${
-					forceOk || download.status === 200 ? 'ok' : 'not-ok'
-				}"><th><code>${escapeHtml(binary)}</code><th><code>${escapeHtml(
-					download.platform,
-				)}</code><td><code>${escapeHtml(
-					download.url,
-				)}</code><td><code>${forceOk ? '200' : escapeHtml(download.status)}</code>`,
-			);
+		for (const { platform, url, status } of downloadsPerBinary) {
+			assets.push({ binary, platform, url, status });
 		}
 	}
+	return assets;
+};
+
+const renderAssets = (assets, forceOk = false) => {
+	const list = [];
+	for (const { binary, platform, url, status } of assets) {
+		const isOk = forceOk || status === 200;
+		const name = `${binary} for ${platform}`;
+		list.push(`
+			<tr class="status-${isOk ? 'ok' : 'not-ok'}" data-binary="${escapeHtml(binary)}" data-platform="${escapeHtml(platform)}">
+				<th scope="row"><code>${escapeHtml(binary)}</code></th>
+				<td class="platform"><code>${escapeHtml(platform)}</code></td>
+				<td class="url"><code>${escapeHtml(url)}</code></td>
+				<td><code class="${isOk ? 'ok' : 'error'}">${forceOk ? '200' : escapeHtml(status)}</code></td>
+				<td class="actions">${renderCopyButton(url, `Copy URL of ${name}`)}${
+					isOk
+						? `<a class="icon-btn" href="${escapeHtml(url)}" aria-label="Download ${escapeHtml(name)}" title="Download ${escapeHtml(name)}">${ICON_DOWNLOAD}</a>`
+						: ''
+				}</td>
+			</tr>
+		`);
+	}
 	return `
-		<div class="table-wrapper">
-			<table>
-				<thead>
-					<tr>
-						<th>Binary
-						<th>Platform
-						<th>URL
-						<th>HTTP status
-				<tbody>
-					${list.join('')}
-			</table>
-		</div>
+		<table class="assets">
+			<thead>
+				<tr>
+					<th scope="col">Binary</th>
+					<th scope="col">Platform</th>
+					<th scope="col">URL</th>
+					<th scope="col">HTTP status</th>
+					<th scope="col"><span class="visually-hidden">Actions</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				${list.join('')}
+			</tbody>
+		</table>
+	`;
+};
+
+const renderSummaryRow = ({ channel, slug, version, revision, isUpcoming }) => {
+	return `
+		<tr>
+			<th scope="row"><a href="#${escapeHtml(slug)}">${escapeHtml(channel)}${isUpcoming ? ' (upcoming)' : ''}</a></th>
+			<td><code class="version">${escapeHtml(version)}</code> ${renderCopyButton(version, `Copy version ${version}`)}</td>
+			<td><code class="revision">r${escapeHtml(revision)}</code></td>
+			<td>${
+				isUpcoming
+					? '<span class="pending">Incomplete</span>'
+					: '<span class="ok">Available</span>'
+			}</td>
+		</tr>
+	`;
+};
+
+const renderSelect = (name, label, allLabel, values) => {
+	const options = Array.from(
+		values,
+		(value) =>
+			`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`,
+	);
+	return `
+		<select name="${name}" aria-label="${label}">
+			<option value="">${allLabel}</option>
+			${options.join('')}
+		</select>
+	`;
+};
+
+const renderFilters = (assets) => {
+	const binaries = new Set(assets.map(({ binary }) => binary));
+	const platforms = new Set(assets.map(({ platform }) => platform).sort());
+	return `
+		<form class="filters" id="filters" role="search" aria-label="Filter assets">
+			<input type="search" name="query" placeholder="Filter by channel, version, or URL" aria-label="Filter by channel, version, or URL" autocomplete="off">
+			${renderSelect('binary', 'Binary', 'All binaries', binaries)}
+			${renderSelect('platform', 'Platform', 'All platforms', platforms)}
+			<button type="reset" class="text-btn" hidden>Clear filters</button>
+			<span class="filter-status" id="filter-status" role="status"></span>
+		</form>
 	`;
 };
 
 const render = (data) => {
 	const summary = [];
 	const main = [];
+	const allAssets = [];
 	for (const [channel, channelData] of Object.entries(data.channels)) {
-		const { version, revision, downloads } = channelData;
+		const slug = channel.toLowerCase();
 		const fallbackChannelData = lastKnownGoodVersions.channels[channel];
-		const fallbackVersion = fallbackChannelData.version;
-		const fallbackRevision = fallbackChannelData.revision;
-		const fallbackDownloads = fallbackChannelData.downloads;
-		const isOk = channelData.ok && !isOlderVersion(version, fallbackVersion);
-		if (isOk) {
-			summary.push(`
-				<tr class="status-ok">
-					<th><a href="#${escapeHtml(channel.toLowerCase())}">${escapeHtml(channel)}</a>
-					<td><code>${escapeHtml(version)}</code>
-					<td><code>r${escapeHtml(revision)}</code>
-					<td>${OK}
-			`);
-		} else {
-			summary.push(`
-				<tr class="status-ok">
-					<th><a href="#${escapeHtml(channel.toLowerCase())}">${escapeHtml(channel)}</a>
-					<td><code>${escapeHtml(fallbackVersion)}</code>
-					<td><code>r${escapeHtml(fallbackRevision)}</code>
-					<td>${OK}
-				<tr class="status-upcoming">
-					<th><a href="#${escapeHtml(channel.toLowerCase())}">${escapeHtml(channel)} (upcoming)</a>
-					<td><code>${escapeHtml(version)}</code>
-					<td><code>r${escapeHtml(revision)}</code>
-					<td>${NOT_OK}
-			`);
+		const isOk =
+			channelData.ok &&
+			!isOlderVersion(channelData.version, fallbackChannelData.version);
+		// If the latest version is incomplete, list the last known good version
+		// first, followed by the upcoming one.
+		const { version, revision, downloads } = isOk
+			? channelData
+			: fallbackChannelData;
+		const assets = getAssets(downloads, version);
+		allAssets.push(...assets);
+		summary.push(renderSummaryRow({ channel, slug, version, revision }));
+
+		let upcoming = '';
+		if (!isOk) {
+			const upcomingAssets = getAssets(
+				channelData.downloads,
+				channelData.version,
+			);
+			allAssets.push(...upcomingAssets);
+			summary.push(
+				renderSummaryRow({
+					channel,
+					slug,
+					version: channelData.version,
+					revision: channelData.revision,
+					isUpcoming: true,
+				}),
+			);
+			const missingCount = upcomingAssets.filter(
+				({ status }) => status !== 200,
+			).length;
+			upcoming = `
+				<div class="asset-group">
+					<h3>Upcoming version: <code>${escapeHtml(channelData.version)}</code> (<code>r${escapeHtml(channelData.revision)}</code>) <span class="pending">${missingCount} of ${upcomingAssets.length} assets unavailable</span></h3>
+					${renderAssets(upcomingAssets)}
+				</div>
+			`;
 		}
+
 		main.push(`
-			<section id="${escapeHtml(channel.toLowerCase())}" class="status-${
-				isOk ? 'ok' : 'not-ok'
-			}">
-			`);
-		if (isOk) {
-			main.push(`
-				<h2>${escapeHtml(channel)}</h2>
-				<p>Version: <code>${escapeHtml(version)}</code> (<code>r${escapeHtml(revision)}</code>)</p>
-				${renderDownloads(downloads, version)}
-			`);
-		} else {
-			main.push(`
-				<h2>${escapeHtml(channel)}</h2>
-				<p>Version: <code>${escapeHtml(fallbackVersion)}</code> (<code>r${escapeHtml(fallbackRevision)}</code>)</p>
-				${renderDownloads(fallbackDownloads, fallbackVersion, true)}
-				<p>Upcoming version: <code>${escapeHtml(version)}</code> (<code>r${escapeHtml(revision)}</code>)</p>
-				${renderDownloads(downloads, version)}
-			`);
-		}
-		main.push(`
+			<section id="${escapeHtml(slug)}" class="channel">
+				<div class="channel-head">
+					<h2><a href="#${escapeHtml(slug)}">${escapeHtml(channel)}</a></h2>
+					<span><code>${escapeHtml(version)}</code> ${renderCopyButton(version, `Copy version ${version}`)}</span>
+					<code class="revision">r${escapeHtml(revision)}</code>
+				</div>
+				<div class="asset-group">
+					${renderAssets(assets, !isOk)}
+				</div>
+				${upcoming}
 			</section>
 		`);
 	}
 	return `
-		<div class="table-wrapper summary">
+		<div class="summary">
 			<table>
 				<thead>
 					<tr>
-						<th>Channel
-						<th>Version
-						<th>Revision
-						<th>Status
+						<th scope="col">Channel</th>
+						<th scope="col">Version</th>
+						<th scope="col">Revision</th>
+						<th scope="col">Status</th>
+					</tr>
+				</thead>
 				<tbody>
 					${summary.join('')}
+				</tbody>
 			</table>
 		</div>
-
+		${renderFilters(allAssets)}
 		${main.join('')}
+		<p class="empty" id="empty" hidden>No assets match these filters.</p>
 	`;
 };
 
@@ -158,6 +230,6 @@ const htmlTemplate = await fs.readFile('./_tpl/template.html', 'utf8');
 // interpreting `$` patterns in the substituted values.
 const html = htmlTemplate
 	.replace('%%%DATA%%%', () => render(data))
-	.replace('%%%TIMESTAMP%%%', () => escapeHtml(data.timestamp));
+	.replaceAll('%%%TIMESTAMP%%%', () => escapeHtml(data.timestamp));
 const minifiedHtml = await minifyHtml(html);
 await fs.writeFile('./dist/index.html', minifiedHtml);
