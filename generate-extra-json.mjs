@@ -267,11 +267,19 @@ await writeJsonFile(
 	addDownloads(latestPatchVersionsPerBuild, 'builds'),
 );
 
+const MAX_CONCURRENT_WRITES = 32;
+
 const writePerVersionFiles = async () => {
+	const versions = knownGoodVersionsWithDownloads.versions;
+	let nextIndex = 0;
+	const workerCount = Math.min(MAX_CONCURRENT_WRITES, versions.length);
 	await Promise.all(
-		knownGoodVersionsWithDownloads.versions.map((release) => {
-			const fileName = `./dist/${release.version}.json`;
-			return writeMinifiedJsonFile(fileName, release);
+		Array.from({ length: workerCount }, async () => {
+			while (nextIndex < versions.length) {
+				const release = versions[nextIndex++];
+				const fileName = `./dist/${release.version}.json`;
+				await writeMinifiedJsonFile(fileName, release);
+			}
 		}),
 	);
 };
