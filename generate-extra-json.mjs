@@ -60,21 +60,27 @@ const prepareLastKnownGoodVersionsData = async (data) => {
 
 const updateKnownGoodVersions = async (filePath, lastKnownGoodVersions) => {
 	const knownGoodVersions = await readJsonFile(filePath);
-	const set = new Set();
+	const entriesByVersion = new Map();
 	const versions = knownGoodVersions.versions;
 	for (const entry of versions) {
-		set.add(entry.version);
+		entriesByVersion.set(entry.version, entry);
 	}
 	for (const entry of Object.values(lastKnownGoodVersions.channels)) {
 		const { version, revision } = entry;
-		if (set.has(version)) {
+		const existing = entriesByVersion.get(version);
+		if (existing) {
+			if (existing.revision !== revision) {
+				existing.revision = revision;
+				knownGoodVersions.timestamp = createTimestamp();
+			}
 			continue;
 		}
-		set.add(version);
-		versions.push({
+		const newEntry = {
 			version,
 			revision,
-		});
+		};
+		entriesByVersion.set(version, newEntry);
+		versions.push(newEntry);
 		knownGoodVersions.timestamp = createTimestamp();
 	}
 	knownGoodVersions.versions.sort((a, b) => {
@@ -157,7 +163,10 @@ const updateLatestVersionsPerMilestone = async (
 		const milestone = version.split('.')[0];
 		if (Object.hasOwn(milestones, milestone)) {
 			const current = milestones[milestone];
-			if (isOlderVersion(current.version, version)) {
+			if (
+				isOlderVersion(current.version, version) ||
+				(current.version === version && current.revision !== revision)
+			) {
 				needsUpdate = true;
 				current.version = version;
 				current.revision = revision;
